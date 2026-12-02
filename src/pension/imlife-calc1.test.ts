@@ -83,8 +83,7 @@ describe("ImLifeAdapter.calculateForward (계산기 1)", () => {
     expect(result.monthlyPremium).toBe(500000);
     expect(result.totalPremium).toBe(60000000);
     expect(result.yearlyPension).toBe(5000000);
-    // 月 = round(5000000 / 11.8646575308787) = 421424
-    expect(result.monthlyPension).toBe(Math.round(5000000 / 11.8646575308787));
+    expect(result.monthlyPension).toBe(420929);
   });
 
   it("Steps 1+2 병렬 호출 확인 — 첫 2개 fetch가 동시 호출", async () => {
@@ -140,18 +139,18 @@ describe("ImLifeAdapter.calculateForward (계산기 1)", () => {
     expect(dwNtprd[0].GDS_SECD).toBe("1");
   });
 
-  it("GJ5001 거치형 — PYCYC=9, PYPD=0, 보험료+0000", async () => {
+  it.each([10_000_000, 1_000])("GJ5001 거치형 보험료 %i → 요청과 응답 모두 1천만원", async (premium) => {
     mockFetch
       .mockResolvedValueOnce({ ok: true, json: async () => ({
         ...mockAttributeResponse,
         resultList: { ...mockAttributeResponse.resultList, antyList: [{ ...mockAttributeResponse.resultList.antyList[0], PRDCD: "GJ5001" }] },
       }) })
       .mockResolvedValueOnce({ ok: true, json: async () => mockQttResponse })
-      .mockResolvedValueOnce({ ok: true, json: async () => ({ resultList: { calcpremdckncdinf: [{ DC_AMT: "0", PYPRM: "5000000000" }] } }) })
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ resultList: { calcpremdckncdinf: "" } }) })
       .mockResolvedValueOnce({ ok: true, json: async () => mockQttResponse })
       .mockResolvedValueOnce({ ok: true, json: async () => mockSrdrResponse });
 
-    await adapter.calculateForward(makeForwardInput({ productCode: "GJ5001", paymentPeriod: 0 }));
+    const result = await adapter.calculateForward(makeForwardInput({ productCode: "GJ5001", paymentPeriod: 0, premium }));
 
     const calcPremCall = mockFetch.mock.calls[2];
     const body = new URLSearchParams(calcPremCall[1].body);
@@ -159,7 +158,9 @@ describe("ImLifeAdapter.calculateForward (계산기 1)", () => {
 
     expect(dwNtprd[0].PYCYC).toBe("9");
     expect(dwNtprd[0].PYPD).toBe("0");
-    expect(dwNtprd[0].CFINSU_PREM).toBe("5000000000");
+    expect(dwNtprd[0].CFINSU_PREM).toBe("10000000");
+    expect(result.monthlyPremium).toBe(10_000_000);
+    expect(result.totalPremium).toBe(10_000_000);
   });
 
   it("varMtt 펀드코드 분기 — HA계열은 A01301", async () => {
@@ -196,7 +197,7 @@ describe("ImLifeAdapter.calculateForward (계산기 1)", () => {
     expect(result.monthlyPremium).toBe(500000);
   });
 
-  it("BAS_ANTY_AMT 비어있으면 산출 실패 에러 (상품 개정 방어)", async () => {
+  it("BAS_ANTY_AMT 비어있으면 산출 실패 에러", async () => {
     mockFetch
       .mockResolvedValueOnce({ ok: true, json: async () => mockAttributeResponse })
       .mockResolvedValueOnce({ ok: true, json: async () => mockQttResponse })
@@ -207,6 +208,49 @@ describe("ImLifeAdapter.calculateForward (계산기 1)", () => {
     await expect(adapter.calculateForward(makeForwardInput())).rejects.toThrow(/산출 실패/);
   });
 
+  it("2000년 이후 출생은 RES_REG_NO 성별코드 3(남)/4(여) — 계산기 페이지 getCustRegNo 와 동일", async () => {
+    const run = async (gender: string) => {
+      mockFetch.mockReset();
+      mockFetch
+        .mockResolvedValueOnce({ ok: true, json: async () => mockAttributeResponse })
+        .mockResolvedValueOnce({ ok: true, json: async () => mockQttResponse })
+        .mockResolvedValueOnce({ ok: true, json: async () => mockCalcPremResponse })
+        .mockResolvedValueOnce({ ok: true, json: async () => mockQttResponse })
+        .mockResolvedValueOnce({ ok: true, json: async () => mockSrdrResponse });
+      await adapter.calculateForward(makeForwardInput({ gender, birthDate: "2001-03-05" }));
+      const body = new URLSearchParams(mockFetch.mock.calls[2][1].body);
+      return JSON.parse(body.get("dw_Inct_intp")!)[0];
+    };
+    expect((await run("1")).RES_REG_NO).toBe("0103053000000");
+    expect((await run("2")).RES_REG_NO).toBe("0103054000000");
+  });
+
+  it.each([["M", "1"], ["W", "2"], ["F", "2"]])("gender %s를 %s로 변환", async (gender, code) => {
+    mockFetch
+      .mockResolvedValueOnce({ ok: true, json: async () => mockAttributeResponse })
+      .mockResolvedValueOnce({ ok: true, json: async () => mockQttResponse })
+      .mockResolvedValueOnce({ ok: true, json: async () => mockCalcPremResponse })
+      .mockResolvedValueOnce({ ok: true, json: async () => mockQttResponse })
+      .mockResolvedValueOnce({ ok: true, json: async () => mockSrdrResponse });
+    await adapter.calculateForward(makeForwardInput({ gender }));
+    const attrBody = new URLSearchParams(mockFetch.mock.calls[0][1].body);
+    const body = new URLSearchParams(mockFetch.mock.calls[2][1].body);
+    const cust = JSON.parse(body.get("dw_Inct_intp")!)[0];
+    expect(attrBody.get("GENDER")).toBe(code);
+    expect(cust.GENDER).toBe(code);
+    expect(cust.RES_REG_NO).toBe(`800101${code}000000`);
+  });
+
+  it("연금액 산출 실패 에러에 서버 RLT_CD·메시지 포함", async () => {
+    mockFetch
+      .mockResolvedValueOnce({ ok: true, json: async () => mockAttributeResponse })
+      .mockResolvedValueOnce({ ok: true, json: async () => mockQttResponse })
+      .mockResolvedValueOnce({ ok: true, json: async () => mockCalcPremResponse })
+      .mockResolvedValueOnce({ ok: true, json: async () => mockQttResponse })
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ resultList: { BAS_ANTY_AMT: "", ANTY_STD_AMT: "", RLT_CD: "-2", message: "보험료 계산 오류 발생 []" } }) });
+    await expect(adapter.calculateForward(makeForwardInput())).rejects.toThrow(/RLT_CD=-2.*보험료 계산 오류/);
+  });
+
   it("getQttCtrlInf 실패 시 에러", async () => {
     mockFetch
       .mockResolvedValueOnce({ ok: true, json: async () => mockAttributeResponse })
@@ -214,4 +258,21 @@ describe("ImLifeAdapter.calculateForward (계산기 1)", () => {
 
     await expect(adapter.calculateForward(makeForwardInput())).rejects.toThrow();
   });
+});
+
+it("공개 계산기의 PRO 상품 코드와 가입조건을 노출한다", () => {
+  expect(adapter.getProducts().products).toEqual(expect.arrayContaining([
+    expect.objectContaining({ code: "HO1101", constraints: expect.objectContaining({ ageMax: 30, premiumMin: 100_000 }) }),
+    expect.objectContaining({ code: "HQ1101", constraints: expect.objectContaining({ pensionStartAgeMin: 51 }) }),
+    expect.objectContaining({ code: "HR1101", constraints: expect.objectContaining({ pensionStartAgeMin: 66, premiumMin: 500_000 }) }),
+    {
+      code: "HN1001",
+      name: "iM세이프 PRO연금보험(무) 2601",
+      directions: ["forward", "reverse"],
+      constraints: {
+        ageMin: 0, ageMax: 68, premiumMin: 200_000, premiumMax: 50_000_000,
+        paymentPeriods: [5, 7, 10, 12, 15, 20], pensionStartAgeMin: 50, pensionStartAgeMax: 80,
+      },
+    },
+  ]));
 });
