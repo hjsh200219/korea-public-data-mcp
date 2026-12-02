@@ -17,6 +17,9 @@ argument-hint: [상품 유형] [조건]
 | 실손의료보험 | `insurance` → `medical_reimbursement` |
 | 자동차보험 | `insurance` → `auto_contract` `auto_los_circumstance` `auto_victim` |
 | 변액·생명·연금·퇴직연금 | `insurance` → `variable_insurance_fund` `life_insu_join_status` `individual_annuity_insu` `retirement_pension_fund` |
+| 연금보험 상품·가입 조건 | `pension_calculator` → `products` |
+| 보험료로 연금액 계산(또는 희망연금액→보험료) | `pension_calculator` → `calculate` |
+| 3사 연금액 비교 | `pension_calculator` → `compare` |
 
 처리 규칙:
 1. 금리는 **기본금리와 최고우대금리를 나눠** 제시하고, 우대 조건을 함께 적는다.

@@ -12,6 +12,7 @@ import { getEximPaths } from "./openapi/exim-paths.js";
 import { getMafraPaths } from "./openapi/mafra-paths.js";
 import { getFinlifePaths } from "./openapi/finlife-paths.js";
 import { getInsurancePaths } from "./openapi/insurance-paths.js";
+import { getPensionPaths } from "./openapi/pension-paths.js";
 import { getCourtlistenerPaths } from "./openapi/courtlistener-paths.js";
 import { getOpenlegalDataPaths } from "./openapi/openlegaldata-paths.js";
 import { getTourismPaths } from "./openapi/tourism-paths.js";
@@ -59,6 +60,7 @@ export function generateOpenApiSpec(options: OpenApiSpecOptions) {
       ...(hasUnipass ? getUnipassPaths() : {}),
       ...(hasExim ? getEximPaths() : {}),
       ...(hasMafra ? getMafraPaths() : {}),
+      ...getPensionPaths(),
       ...(hasFinlife ? getFinlifePaths() : {}),
       ...(hasCourtlistener ? getCourtlistenerPaths() : {}),
       ...(hasOpenLegalData ? getOpenlegalDataPaths() : {}),

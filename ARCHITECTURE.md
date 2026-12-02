@@ -2,7 +2,7 @@
 
 ## System Overview
 
-public-data-mcp is a Model Context Protocol (MCP) server providing Korean public data search through multiple APIs: 법제처 국가법령정보센터, DART 전자공시시스템, 공공데이터포털, 관세청 UNI-PASS, 수출입은행 환율, 농림축산식품부, 금융감독원 금융상품 비교공시, 금융위원회 보험상품 공시, 국회 Open API, 정부24 plus AI 민원 검색(beta). **19개 의도 기반 스킬 도구** + **5개 MCP Prompts 워크플로 가이드**로 149개 API 액션을 제공 (v6.0.0).
+public-data-mcp is a Model Context Protocol (MCP) server providing Korean public data search through multiple APIs: 법제처 국가법령정보센터, DART 전자공시시스템, 공공데이터포털, 관세청 UNI-PASS, 수출입은행 환율, 농림축산식품부, 금융감독원 금융상품 비교공시, 금융위원회 보험상품 공시, 국회 Open API, 정부24 plus AI 민원 검색(beta). **20개 의도 기반 스킬 도구** + **5개 MCP Prompts 워크플로 가이드**로 152개 API 액션을 제공 (v6.0.0).
 
 ## High-Level Diagram
 
@@ -47,6 +47,7 @@ public-data-mcp is a Model Context Protocol (MCP) server providing Korean public
        │  │  public-data       (10 actions)          │
        │  │  financial-product (7 actions)           │
        │  │  insurance         (9 actions)           │
+       │  │  pension-calculator(3 actions)           │
        │  │  foreign-precedents(4 actions, US/CourtListener) │
        │  │  assembly          (24 actions)          │
        │  │  gov24-ai          (1 action) plus.gov.kr AI beta │
@@ -64,6 +65,7 @@ public-data-mcp is a Model Context Protocol (MCP) server providing Korean public
 │  mafra-api.ts  — 농림축산식품부 XML (2 fn)    │
 │  finlife-api.ts — 금감원 금융상품 JSON (7 fn)│
 │  insurance-api.ts — 금감원 보험상품 JSON (9 fn)  │
+│  pension-api.ts  — 보험사 연금계산기 (pension/)   │
 │  courtlistener-api.ts — CourtListener v4 클라이언트 (US 판례)  │
 │  openlegaldata-api.ts — OpenLegalData (DE 판례)  │
 │  assembly-api.ts — 국회 Open API (24 dataset, generic fetcher)  │
@@ -82,6 +84,7 @@ public-data-mcp is a Model Context Protocol (MCP) server providing Korean public
 │  mafra-types.ts    — 농림축산식품부 interfaces │
 │  finlife-types.ts  — 금감원 금융상품 interfaces│
 │  insurance-types.ts— 금감원 보험상품 interfaces│
+│  pension-types.ts — 연금계산기 interfaces      │
 │  courtlistener-types.ts — 정규화 도메인 (camelCase, cursor) │
 │  openlegaldata-types.ts — 독일 판례 interfaces │
 │  assembly-types.ts — 국회 Open API envelope + row 타입 │
@@ -107,7 +110,7 @@ public-data-mcp is a Model Context Protocol (MCP) server providing Korean public
 | Layer | File(s) | Lines | Responsibility |
 |-------|---------|-------|---------------|
 | **Entrypoint** | `index.ts`, `remote.ts`, `config.ts` | 23 + 229 + 76 | Process bootstrap, transport init, env validation |
-| **Protocol** | `server.ts`, `tools/skills/` (19 skills + prompts) | 21 + 4,724 (구현만) | MCP 스킬 도구 등록, action 디스패치, zod validation |
+| **Protocol** | `server.ts`, `tools/skills/` (20 skills + prompts) | 21 + 4,724 (구현만) | MCP 스킬 도구 등록, action 디스패치, zod validation |
 | **HTTP Adapter** | `api-routes.ts` + `routes/` (11 domain route files + helpers), `openapi.ts` + `openapi/` (11 path modules + shared) | 40+1086, 42+1503 | REST routes, OpenAPI 3.1 spec |
 | **Data Access** | `{domain}-api.ts` 16개 — law, dart, data20, unipass, exim, mafra, finlife, insurance, assembly, coupang, courtlistener, g2b, gov24-ai, openlegaldata, tourism, youtube | — | API clients: fetch, parse, rate-limit, retry |
 | **Shared** | `shared.ts`, `http-client.ts` | 18 + 125 | Cross-cutting utilities, shared HTTP client |

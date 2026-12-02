@@ -29,11 +29,11 @@ const dataAccessApis = listTs(SRC).filter((f) => f.endsWith("-api.ts"));
 const typesFiles = listTs(SRC).filter((f) => f.endsWith("-types.ts"));
 
 const EXPECTED = {
-  skillModules: 19,
-  routeDomainFiles: 11,
-  openapiPathModules: 11,
-  dataAccessApis: 16,
-  typesFiles: 16,
+  skillModules: 20,
+  routeDomainFiles: 12,
+  openapiPathModules: 12,
+  dataAccessApis: 17,
+  typesFiles: 17,
 } as const;
 
 function assertCount(label: string, actual: number, expected: number): void {

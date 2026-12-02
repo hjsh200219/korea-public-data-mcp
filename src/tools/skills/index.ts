@@ -1,5 +1,5 @@
 /**
- * 스킬 도구 오케스트레이터 — 19개 스킬 도구 + MCP Prompts 등록
+ * 스킬 도구 오케스트레이터 — 20개 스킬 도구 + MCP Prompts 등록
  */
 
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
@@ -17,6 +17,7 @@ import { registerCorporateDisclosure } from "./corporate-disclosure.js";
 import { registerPublicData } from "./public-data.js";
 import { registerFinancialProduct } from "./financial-product.js";
 import { registerInsurance } from "./insurance.js";
+import { registerPensionCalculator } from "./pension-calculator.js";
 import { registerProcurement } from "./procurement.js";
 import { registerYoutube } from "./youtube.js";
 import { registerTourism } from "./tourism.js";
@@ -48,6 +49,9 @@ export function registerSkillTools(
     registerInsurance(server, config.data20ServiceKey);
     registerTourism(server, config.data20ServiceKey);
   }
+
+  // 보험사 공개 연금계산기 — 인증키 불필요
+  registerPensionCalculator(server);
 
   if (config.finlifeApiKey) {
     registerFinancialProduct(server, config.finlifeApiKey);

@@ -12,6 +12,7 @@ import { registerEximRoutes } from "./routes/exim-routes.js";
 import { registerMafraRoutes } from "./routes/mafra-routes.js";
 import { registerFinlifeRoutes } from "./routes/finlife-routes.js";
 import { registerInsuranceRoutes } from "./routes/insurance-routes.js";
+import { registerPensionRoutes } from "./routes/pension-routes.js";
 import { registerCourtlistenerRoutes } from "./routes/courtlistener-routes.js";
 import { registerOpenlegalDataRoutes } from "./routes/openlegaldata-routes.js";
 import { registerTourismRoutes } from "./routes/tourism-routes.js";
@@ -41,6 +42,9 @@ export function createApiRouter(config: ServerConfig): Router {
   if (config.mafraApiKey) {
     registerMafraRoutes(router, config.mafraApiKey);
   }
+
+  // 보험사 연금계산기 — 인증키 불필요
+  registerPensionRoutes(router);
 
   if (config.finlifeApiKey) {
     registerFinlifeRoutes(router, config.finlifeApiKey);

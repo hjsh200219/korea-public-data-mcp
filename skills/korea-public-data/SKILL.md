@@ -5,7 +5,7 @@ description: 대한민국 공공데이터 MCP 도구 19종의 라우팅 가이�
 
 # 대한민국 공공데이터 조회
 
-19개 MCP 도구가 각각 여러 `action`을 갖는 구조다. **도구를 먼저 고르고, action을 고른다.**
+20개 MCP 도구가 각각 여러 `action`을 갖는 구조다. **도구를 먼저 고르고, action을 고른다.**
 
 ## 1단계: 도구 선택
 
@@ -18,6 +18,7 @@ description: 대한민국 공공데이터 MCP 도구 19종의 라우팅 가이�
 | 약국·병원·동물병원, 의약품, 온비드 공매, 사업자등록 진위 | `public_data` |
 | 예금·적금·대출·연금저축 금리 비교 | `financial_product` |
 | 실손·자동차·생명·변액·퇴직연금 보험 공시 | `insurance` |
+| 연금보험 가입 시 연금액·보험료 계산, 보험사 비교 | `pension_calculator` |
 | 나라장터 입찰공고, 낙찰결과 | `procurement` |
 | 수입 통관, 화물추적, 검역, 관세 납부 | `import_clearance` |
 | 수출 이행내역, 수출신고필증 검증 | `export_clearance` |
@@ -65,6 +66,7 @@ description: 대한민국 공공데이터 MCP 도구 19종의 라우팅 가이�
 ### 금융·보험
 `financial_product`: `company` `deposit`(정기예금) `saving`(적금) `annuity`(연금저축) `mortgage_loan` `rent_house_loan`(전세자금) `credit_loan`(개인신용)
 `insurance`: `medical_reimbursement`(실손) `auto_contract` `auto_los_circumstance` `auto_victim` `property_insu_join` `variable_insurance_fund` `life_insu_join_status` `individual_annuity_insu` `retirement_pension_fund`
+`pension_calculator`: `products`(상품·가입 조건) `calculate`(정방향 보험료→연금액 · `direction=reverse` 희망연금액→보험료) `compare`(3사 비교, 보험료는 `premium_10k` 만원 단위) — iM라이프·KDB생명·IBK연금보험 공개 계산기, 키 불필요
 
 ### 조달 — `procurement`
 `bid_list`(입찰공고) `award_list`(낙찰결과)

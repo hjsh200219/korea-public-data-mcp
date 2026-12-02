@@ -8,11 +8,12 @@
 3. HTTP Adapter     api-routes.ts → routes/, openapi.ts → openapi/
 4. Data Access      law-api.ts, dart-api.ts, data20-api.ts,
                     unipass-api.ts, exim-api.ts, mafra-api.ts,
-                    finlife-api.ts, insurance-api.ts
+                    finlife-api.ts, insurance-api.ts,
+                    pension-api.ts (+ pension/ 어댑터)
 4b. Shared          shared.ts, http-client.ts, kst-date.ts, tools/skills/_shared.ts
 5. Types            law-types.ts, dart-types.ts, data20-types.ts,
                     unipass-types.ts, exim-types.ts, mafra-types.ts,
-                    finlife-types.ts, insurance-types.ts
+                    finlife-types.ts, insurance-types.ts, pension-types.ts
 ```
 
 ## Rules
@@ -29,10 +30,10 @@ Forbidden:  law-api.ts → server.ts
 Only `index.ts` and `remote.ts` may read environment variables and initialize transports. Lower layers receive configuration as function parameters.
 
 ### R3: Types layer has zero runtime dependencies
-Type files (`law-types.ts`, `dart-types.ts`, `data20-types.ts`, `unipass-types.ts`, `exim-types.ts`, `mafra-types.ts`, `finlife-types.ts`, `insurance-types.ts`) contain only TypeScript interfaces and type definitions. No functions, no imports from other project files.
+Type files (`law-types.ts`, `dart-types.ts`, `data20-types.ts`, `unipass-types.ts`, `exim-types.ts`, `mafra-types.ts`, `finlife-types.ts`, `insurance-types.ts`, `pension-types.ts`) contain only TypeScript interfaces and type definitions. No functions, no imports from other project files.
 
 ### R4: Data Access is transport-agnostic
-API client files (`law-api.ts`, `dart-api.ts`, `data20-api.ts`, `unipass-api.ts`, `exim-api.ts`, `mafra-api.ts`, `finlife-api.ts`, `insurance-api.ts`) must not import MCP SDK, Express, or any transport library. They receive API keys as strings and return typed objects.
+API client files (`law-api.ts`, `dart-api.ts`, `data20-api.ts`, `unipass-api.ts`, `exim-api.ts`, `mafra-api.ts`, `finlife-api.ts`, `insurance-api.ts`, `pension-api.ts`, `pension/*`) must not import MCP SDK, Express, or any transport library. They receive API keys as strings and return typed objects.
 
 ### R5: Protocol and HTTP Adapter are peers
 `server.ts`/`tools/*` (MCP tools) and `api-routes.ts` (REST) both depend on Data Access but must not depend on each other.

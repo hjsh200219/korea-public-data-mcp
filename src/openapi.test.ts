@@ -34,3 +34,12 @@ describe("generateOpenApiSpec — 해외 판례 경로 게이팅", () => {
     expect(keys).toContain("/api/openlegaldata/cases/{caseId}");
   });
 });
+
+describe("generateOpenApiSpec — 연금계산기 경로", () => {
+  it("키없이도 /api/pension/* 3경로 포함", () => {
+    const keys = Object.keys(generateOpenApiSpec({ baseUrl: "http://localhost" }).paths);
+    expect(keys).toEqual(
+      expect.arrayContaining(["/api/pension/products", "/api/pension/calculate", "/api/pension/compare"]),
+    );
+  });
+});

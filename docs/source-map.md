@@ -9,7 +9,7 @@
 .mcp.json           # 플러그인 번들 MCP 서버 — prod HTTP 원격 연결
 commands/           # 슬래시 커맨드 7개 — 전부 k- 접두사 (k-law, k-dart, k-trade, k-bid, k-bill, k-finance, k-tools)
 skills/
-  korea-public-data/SKILL.md  # 19개 도구 → action 라우팅 가이드
+  korea-public-data/SKILL.md  # 20개 도구 → action 라우팅 가이드
 Dockerfile          # Railway 배포 (HTTP 모드)
 smithery.yaml       # Smithery 레지스트리 배포 설정
 ```
@@ -47,6 +47,7 @@ src/
 | `mafra` | 농림축산식품부 |
 | `finlife` | 금융감독원 금융상품 비교공시 |
 | `insurance` | 금융위원회 보험상품 공시 |
+| `pension_calculator` | 보험사 연금계산기 (iM라이프·KDB·IBK, 키 불필요) |
 | `g2b` | 조달청 나라장터 G2B |
 | `youtube` | YouTube Data API v3 + yt-dlp 자막 추출 |
 | `courtlistener` | CourtListener REST v4 (미국 판례, cursor 페이지네이션) |
@@ -58,7 +59,7 @@ src/
 
 ## 스킬 도구 (tools/skills/)
 
-★ 19개 의도 기반 스킬 도구 + MCP Prompts (v6)
+★ 20개 의도 기반 스킬 도구 + MCP Prompts (v6)
 
 | 파일 | 설명 |
 |------|------|
@@ -77,6 +78,7 @@ src/
 | `public-data.ts` | 공공데이터포털 (11 actions) |
 | `financial-product.ts` | 금융상품 비교공시 (7 actions) |
 | `insurance.ts` | 보험상품 공시 (9 actions) |
+| `pension-calculator.ts` | 보험사 연금계산기 (3 actions) |
 | `procurement.ts` | 조달청 나라장터 입찰/낙찰 (2 actions) |
 | `youtube.ts` | YouTube 자막/메타데이터/검색/댓글 (5 actions) |
 | `foreign-case-research.ts` | 해외 판례 (4 actions, US cursor + DE page 페이지네이션) |

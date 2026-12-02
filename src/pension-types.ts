@@ -37,7 +37,7 @@ export interface CalculatePensionOutput {
   }[];
 }
 
-export interface ProductConstraints {
+interface ProductConstraints {
   ageMin: number;
   ageMax: number;
   premiumMin?: number;
@@ -58,11 +58,6 @@ export interface InsurerProducts {
   insurer: Insurer;
   name: string;
   products: ProductInfo[];
-}
-
-/** Used by get_insurance_products tool response */
-export interface GetProductsOutput {
-  insurers: InsurerProducts[];
 }
 
 export interface InsurerAdapter {

@@ -88,6 +88,10 @@
 
 `insurance` 스킬로 보험상품 공시 정보 조회 (별도 키 불필요).
 
+### 보험사 연금계산기
+
+`pension_calculator` 스킬로 iM라이프·KDB생명·IBK연금보험 공개 계산기의 연금액(정방향)·필요 보험료(역방향) 계산과 3사 비교 (키 불필요). REST: `/api/pension/products` · `/api/pension/calculate` · `/api/pension/compare`.
+
 ### 조달청 나라장터 G2B (선택)
 
 `procurement` 스킬로 입찰공고·낙찰결과 조회 (별도 키 불필요).
