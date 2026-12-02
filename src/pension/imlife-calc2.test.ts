@@ -41,7 +41,7 @@ describe("ImLifeAdapter.calculateReverse (계산기 2)", () => {
       }),
     });
 
-    const result = await adapter.calculateReverse!(makeReverseInput());
+    const result = await adapter.calculateReverse!(makeReverseInput({ gender: "M" }));
 
     expect(result.insurer).toBe("imlife");
     expect(result.direction).toBe("reverse");
@@ -71,8 +71,22 @@ describe("ImLifeAdapter.calculateReverse (계산기 2)", () => {
       }),
     });
 
-    await adapter.calculateReverse!(makeReverseInput({ productCode: "HO1101" }));
-    expect(mockFetch.mock.calls[0][1].body).toContain("prdType=5");
+    await adapter.calculateReverse!(makeReverseInput({ productCode: "HN1001", joinAge: 0 }));
+    expect(mockFetch.mock.calls[0][1].body).toContain("prdType=10");
+    expect(mockFetch.mock.calls[0][1].body).toContain("joinAge=0");
+  });
+
+  it("거치형 역방향의 총납입보험료는 서버의 일시납 보험료를 사용", async () => {
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({
+        cv_1: [{ p_sqlerrm: "Mission Complete", HALJUN_MON: 124074850, TOTAL_AMT: 124074850 }],
+      }),
+    });
+
+    const result = await adapter.calculateReverse(makeReverseInput({ productCode: "GJ5001", paymentPeriod: 0 }));
+    expect(result.premiumAfterDiscount).toBe(124074850);
+    expect(result.totalPremium).toBe(124074850);
   });
 
   it("prdType 8 (HA4001) — 할인 적용", async () => {
