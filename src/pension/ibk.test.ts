@@ -1,37 +1,100 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { IBKAdapter } from "./ibk.js";
 
 const adapter = new IBKAdapter();
 
 describe("IBKAdapter", () => {
   describe("getProducts", () => {
-    it("2개 상품 반환", () => {
+    it("현재 판매 상품 3개 반환(하이브리드·변액 2종)", () => {
       const products = adapter.getProducts();
       expect(products.insurer).toBe("ibk");
-      expect(products.products).toHaveLength(2);
-      expect(products.products[0].code).toBe("633021DG2");
-      expect(products.products[1].code).toBe("790721DJ2");
+      expect(products.products.map((p) => p.code)).toEqual([
+        "633021DG2",
+        "790921DJ2",
+        "790821DJ2",
+      ]);
     });
   });
 
-  describe("calculateForward — 하이브리드 (integration)", () => {
-    it("42세 남 30만원 10년 65세 보증20년 → 총납입액 반환", async () => {
-      const result = await adapter.calculateForward({
-        insurer: "ibk",
-        direction: "forward",
-        productCode: "633021DG2",
-        name: "홍길동",
-        birthDate: "19840505",
-        gender: "1",
-        paymentPeriod: 10,
-        pensionStartAge: 65,
-        premium: 300000,
-        guaranteePeriod: "20",
-      });
+  describe("calculateForward — 목 fetch (MSG 응답 형상)", () => {
+    // 실제 MSG 응답 형상: 한 응답에 같은 RPS 의 상품별 보험기간 블록이 이어진다.
+    const block = (code: string, ages: number[], pkBase: number) =>
+      ages
+        .map(
+          (a, i) =>
+            `<input type="hidden" id="PDT_PRDCD" name="PDT_PRDCD" value="${code}" />` +
+            `<input type="hidden" id="PDT_TRMINS_PK" name="PDT_TRMINS_PK" value="${pkBase + i}" />` +
+            `<input type="hidden" id="PDT_TRMINS" name="PDT_TRMINS" value="${a}" />`,
+        )
+        .join("\n");
+    const msg =
+      block("790821DJ2", [50, 60], 1000) + "\n" + block("790921DJ2", [60, 70], 2000);
 
-      expect(result.insurer).toBe("ibk");
-      expect(result.monthlyPremium).toBe(300000);
-      expect(result.totalPremium).toBe(36000000);
-    }, 30000);
+    let bodies: string[];
+    beforeEach(() => {
+      bodies = [];
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async (_url: string, init?: { body?: string }) => {
+          const n = bodies.length;
+          bodies.push(String(init?.body ?? ""));
+          const text = n === 1 ? msg : "";
+          return new Response(text, { status: 200 });
+        }),
+      );
+    });
+
+    afterEach(() => {
+      vi.unstubAllGlobals();
+    });
+
+    it("평생보증 변액(790921DJ2)은 보증기간 기본값 999 로 보낸다", async () => {
+      await adapter
+        .calculateForward({
+          insurer: "ibk",
+          direction: "forward",
+          paymentPeriod: 10,
+          premium: 300000,
+          birthDate: "19860101",
+          gender: "1",
+          productCode: "790921DJ2",
+          pensionStartAge: 60,
+        })
+        .catch(() => undefined);
+      expect(new URLSearchParams(bodies[2]).get("sAntyGuaPridCod")).toBe("999");
+    });
+
+    const base = {
+      insurer: "ibk" as const,
+      direction: "forward" as const,
+      paymentPeriod: 10,
+      premium: 300000,
+      birthDate: "19860101",
+    };
+
+    it("성별 대문자 M 도 남성(1)으로 정규화한다", async () => {
+      await adapter
+        .calculateForward({ ...base, gender: "M", productCode: "790921DJ2", pensionStartAge: 60 })
+        .catch(() => undefined);
+      expect(new URLSearchParams(bodies[1]).get("GNDR_APPT_COD")).toBe("1");
+    });
+
+    it("같은 응답에 상품이 둘이어도 요청 상품 블록의 보험기간 PK 를 쓴다", async () => {
+      await adapter
+        .calculateForward({ ...base, gender: "1", productCode: "790921DJ2", pensionStartAge: 60 })
+        .catch(() => undefined);
+      expect(new URLSearchParams(bodies[2]).get("PDT_TRMINS_PK")).toBe("2000");
+    });
+
+    it("요청 상품에 없는 연금개시나이는 오류(다른 상품 블록 값을 쓰지 않음)", async () => {
+      await expect(
+        adapter.calculateForward({
+          ...base,
+          gender: "1",
+          productCode: "790921DJ2",
+          pensionStartAge: 50,
+        }),
+      ).rejects.toThrow("연금개시나이 50세");
+    });
   });
 });

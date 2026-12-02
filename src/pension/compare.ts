@@ -88,7 +88,7 @@ export async function compareInsurers(
         // iM라이프·IBK 등: 전부 forward(정방향) — 동일 조건 apples-to-apples 비교.
         // (구버전은 iM라이프만 reverse로 우회해 "입력 보험료"를 연금액 열에 되비추어 비교를 왜곡했음.
         //  reverse 우회 제거 → 정방향/역방향 혼용으로 인한 순위·추천 왜곡 방지.)
-        const isIbkVariable = product.code === "790721DJ2";
+        const isIbkVariable = product.code === "790921DJ2";
         const result = await adapter.calculateForward({
           insurer: products.insurer,
           direction: "forward",
