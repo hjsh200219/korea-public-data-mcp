@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { loadConfig } from "./config.js";
 
 describe("loadConfig", () => {
-  const originalEnv = { ...process.env };
+  const originalEnv = process.env;
 
   beforeEach(() => {
     vi.restoreAllMocks();
@@ -12,8 +12,7 @@ describe("loadConfig", () => {
   });
 
   afterEach(() => {
-    vi.unstubAllEnvs();
-    process.env = { ...originalEnv };
+    process.env = originalEnv;
     vi.restoreAllMocks();
   });
 
@@ -139,7 +138,11 @@ describe("loadConfig", () => {
   });
 
   it.each([undefined, "", "  "])("LAW_API_OC가 %j이면 법제처 비활성화를 한 줄 안내하고 계속 실행", (value) => {
-    vi.stubEnv("LAW_API_OC", value);
+    if (value === undefined) {
+      delete process.env.LAW_API_OC;
+    } else {
+      process.env.LAW_API_OC = value;
+    }
     const exitSpy = vi.spyOn(process, "exit").mockImplementation(() => undefined as never);
 
     const cfg = loadConfig();
