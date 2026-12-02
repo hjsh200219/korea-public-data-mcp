@@ -98,6 +98,25 @@ describe("compareInsurers", () => {
     expect(result.summary).toContain("연금 상품 비교 결과");
   });
 
+  it.each([
+    ["M", "남성"],
+    ["m", "남성"],
+    ["1", "남성"],
+    ["W", "여성"],
+    ["F", "여성"],
+    ["f", "여성"],
+    ["2", "여성"],
+  ])("성별 %s 입력의 비교 조건에 %s 표시", async (gender, label) => {
+    const result = await compareInsurers({ ...baseInput, gender }, { kdb: makeKdbAdapter() });
+    expect(result.summary).toContain(`**조건:** 40세 ${label},`);
+  });
+
+  it("알 수 없는 성별은 상품 조회 전에 거부", async () => {
+    const adapter = makeKdbAdapter();
+    await expect(compareInsurers({ ...baseInput, gender: "x" }, { kdb: adapter })).rejects.toThrow("성별");
+    expect(adapter.getProducts).not.toHaveBeenCalled();
+  });
+
   it("어댑터 오류 시 errors 배열에 포함, comparisons는 빈 배열", async () => {
     const failAdapter: InsurerAdapter = {
       calculateForward: vi.fn().mockRejectedValue(new Error("API 오류")),

@@ -58,7 +58,7 @@ const GUARANTEE_DATA: SaveDataSet = {
 };
 
 /** 성별 표기("M"·"m"·"1"·"W"·"F"·"2" 등)를 요율표 키 문자("m"|"w")로 통일. 알 수 없으면 에러 */
-function normalizeGender(gender: string): "m" | "w" {
+export function normalizeGender(gender: string): "m" | "w" {
   const g = String(gender).trim().toLowerCase();
   if (g === "m" || g === "1") return "m";
   if (g === "w" || g === "f" || g === "2") return "w";

@@ -1,4 +1,5 @@
 import type { InsurerAdapter } from "../pension-types.js";
+import { normalizeGender } from "./kdb.js";
 
 export interface CompareInput {
   gender: string;
@@ -35,6 +36,7 @@ export async function compareInsurers(
   input: CompareInput,
   adapters: Record<string, InsurerAdapter>,
 ): Promise<CompareResult> {
+  const genderLabel = normalizeGender(input.gender) === "m" ? "남성" : "여성";
   const comparisons: ComparisonItem[] = [];
   const errors: CompareError[] = [];
 
@@ -137,7 +139,7 @@ export async function compareInsurers(
   });
 
   const best = comparisons.find(c => c.monthlyPension != null);
-  const summary = formatSummary(input, comparisons, best);
+  const summary = formatSummary(input, genderLabel, comparisons, best);
 
   return { summary, comparisons, errors, best };
 }
@@ -149,10 +151,10 @@ function fmt(n: number | undefined): string {
 
 function formatSummary(
   input: CompareInput,
+  genderLabel: string,
   comparisons: ComparisonItem[],
   best?: ComparisonItem,
 ): string {
-  const genderLabel = input.gender === "m" || input.gender === "1" ? "남성" : "여성";
   const lines: string[] = [];
 
   lines.push(`## 연금 상품 비교 결과`);
