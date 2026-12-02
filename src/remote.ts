@@ -144,6 +144,7 @@ app.get("/openapi.json", (req, res) => {
   const baseUrl = `${req.protocol}://${req.get("host")}`;
   res.json(generateOpenApiSpec({
     baseUrl,
+    hasLaw: !!serverConfig.lawApiOc,
     hasDart: !!serverConfig.dartApiKey,
     hasData20: !!serverConfig.data20ServiceKey,
     hasUnipass: !!(serverConfig.unipassApiKeys && Object.keys(serverConfig.unipassApiKeys).length > 0),

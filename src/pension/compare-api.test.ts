@@ -64,7 +64,7 @@ describe("compareInsurers", () => {
     // summary 마크다운 포함
     expect(result.summary).toContain("연금 상품 비교 결과");
     expect(result.summary).toContain("621,688");
-    expect(result.summary).toContain("추천");
+    expect(result.summary).toContain("이 조건에서 월연금이 가장 큰 상품: 보증형");
   });
 
   it("결과가 월지급액 내림차순 정렬", async () => {

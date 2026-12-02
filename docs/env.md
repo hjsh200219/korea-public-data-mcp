@@ -2,7 +2,7 @@
 
 | Variable | Required | Description |
 |----------|----------|-------------|
-| `LAW_API_OC` | **Yes** | law.go.kr API 인증코드 |
+| `LAW_API_OC` | No | law.go.kr API 인증코드. 법제처 도구 및 REST API 사용 시 필요 |
 | `DART_API_KEY` | No | DART 전자공시 API key |
 | `DATA20_SERVICE_KEY` | No | 공공데이터포털 service key |
 | `UNIPASS_KEY_API*` | No | 관세청 UNI-PASS API 인증키 (API번호별 개별 키) |

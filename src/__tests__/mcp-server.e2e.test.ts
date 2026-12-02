@@ -21,10 +21,6 @@ const FULL_CONFIG: ServerConfig = {
   foreignCaseEnabled: true,
 };
 
-const MINIMAL_CONFIG: ServerConfig = {
-  lawApiOc: "test-oc",
-};
-
 function mockFetchXml(rootTag: string, inner: string): void {
   vi.spyOn(globalThis, "fetch").mockResolvedValue(
     new Response(`<${rootTag}>${inner}</${rootTag}>`, {
@@ -78,21 +74,21 @@ describe("MCP 서버 E2E", () => {
     expect(prompts.map((p) => p.name)).toContain("해외판례_비교법_워크플로");
   });
 
-  it("최소_설정_법제처3개+기업공시1개+YouTube1개+연금계산기1개_등록 (foreign 미등록)", async () => {
-    const { client } = await createConnectedClient(MINIMAL_CONFIG);
+  it("키 없이 법제처 도구를 제외하고 연금계산기를 호출할 수 있다", async () => {
+    const { client } = await createConnectedClient({});
     const { tools } = await client.listTools();
     const toolNames = tools.map((t) => t.name).sort();
 
-    expect(toolNames).toContain("legal_research");
-    expect(toolNames).toContain("case_research");
-    expect(toolNames).toContain("law_amendment");
-    expect(toolNames).toContain("corporate_disclosure");
-    expect(toolNames).toContain("youtube");
-    // 연금계산기는 인증키 없이 항상 등록
-    expect(toolNames).toContain("pension_calculator");
-    // 토큰/플래그 모두 미설정이면 foreign_case_research 미등록
-    expect(toolNames).not.toContain("foreign_case_research");
-    expect(toolNames).toHaveLength(6);
+    expect(toolNames).toEqual(["corporate_disclosure", "pension_calculator", "youtube"]);
+
+    const result = await client.callTool({
+      name: "pension_calculator",
+      arguments: { action: "products" },
+    });
+    expect(result.isError).toBeFalsy();
+    expect(result.content).toEqual([
+      expect.objectContaining({ type: "text", text: expect.stringContaining("KDB생명") }),
+    ]);
   });
 
   it("legal_research_search_laws_실제디스패치", async () => {

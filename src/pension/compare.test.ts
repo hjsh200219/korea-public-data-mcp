@@ -196,6 +196,7 @@ describe("compareInsurers", () => {
     // 연금액 있는 상품이 먼저 와야 함
     expect(result.comparisons[0].monthlyPension).toBeDefined();
     expect(result.comparisons[result.comparisons.length - 1].monthlyPension).toBeUndefined();
+    expect(result.summary.split("\n").at(-1)).toBe("> **결과:** 테스트 상품 — 월 **500,000원** 수령");
   });
 
   it("best가 monthlyPension null이면 undefined", async () => {
@@ -357,7 +358,7 @@ describe("compareInsurers", () => {
     expect(result.summary).toContain("결과:");
   });
 
-  it("여러 결과 → summary에 '추천:' 포함", async () => {
+  it("여러 결과 → 높은 월연금과 격차를 중립적으로 표시하고 순위를 숫자로 표기", async () => {
     const kdb = makeKdbAdapter(500000);
     const ibkAdapter: InsurerAdapter = {
       calculateForward: vi.fn().mockResolvedValue(
@@ -379,8 +380,13 @@ describe("compareInsurers", () => {
         ],
       } as InsurerProducts),
     };
-    const result = await compareInsurers(baseInput, { kdb, ibk: ibkAdapter });
-    expect(result.summary).toContain("추천:");
+    const imlife = makeImlifeAdapter(0);
+    const result = await compareInsurers(baseInput, { kdb, ibk: ibkAdapter, imlife });
+    const rows = result.summary.split("\n").filter((line) => /^\| \d+ \|/.test(line));
+    expect(rows.map((row) => row.split("|")[1].trim())).toEqual(["1", "2", "3"]);
+    expect(result.summary.split("\n").at(-1)).toBe(
+      "> 이 조건에서 월연금이 가장 큰 상품: 테스트 상품 — 월 500,000원 (가장 작은 상품과 월 100,000원 차이)",
+    );
   });
 
   it("상품이 아예 없으면 '조건에 맞는 상품이 없습니다' 메시지", async () => {

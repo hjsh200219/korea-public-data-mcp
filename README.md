@@ -570,6 +570,25 @@ curl "https://public-data.up.railway.app/api/detail/law/123456"
 - 상세: `/api/detail/{type}/{id}` (law, case, constitutional, interpretation 등)
 - OpenAPI 스펙: `/openapi.json`
 
+### 로컬에서 쓰기(연금계산기 포함)
+
+macOS 또는 Windows에서 **Node.js 22 이상(최신 패치 버전)**과 **Claude Desktop**을 설치해 주세요. 연금계산기는 API 키 없이 쓸 수 있습니다.
+
+[저장소 ZIP](https://github.com/hjsh200219/korea-public-data-mcp/archive/refs/heads/master.zip)을 내려받아 압축을 푸세요. 첫 줄에 실제 폴더 경로를 넣고 macOS 터미널이나 Windows 명령 프롬프트에서 한 줄씩 실행하세요. Windows에서 폴더가 다른 드라이브에 있으면 첫 줄에서 `cd /d`를 쓰세요.
+
+```sh
+cd "압축을 푼 폴더의 경로"
+npm ci
+npm run build
+npm run register:local
+```
+
+Claude Desktop을 완전히 종료했다가 다시 열고, 예를 들어 이렇게 물어보세요.
+
+> 연금계산기로 보험나이 40세 남성이 월 50만 원을 10년 납입하고 65세부터 받는 월연금을 비교해 줘.
+
+운영 원격 서버에서는 iM라이프 접속이 제한되고 IBK연금보험 계산도 실패할 수 있어, 두 보험사는 로컬 사용을 권장합니다.
+
 ### 셀프 호스팅 (서버 직접 운영)
 
 자체 서버에서 운영하려면:
@@ -586,7 +605,7 @@ npm start
 
 | 변수 | 필수 | 설명 |
 |------|------|------|
-| `LAW_API_OC` | O | 법제처 API 인증코드. [법제처 오픈API](https://open.law.go.kr/LSO/openApi/guideList.do)에서 발급 |
+| `LAW_API_OC` | X | 법제처 도구 및 REST API 사용 시 필요. [법제처 오픈API](https://open.law.go.kr/LSO/openApi/guideList.do)에서 발급 |
 | `DART_API_KEY` | X | DART API 키. [DART 오픈API](https://opendart.fss.or.kr)에서 발급 |
 | `DATA20_SERVICE_KEY` | X | 공공데이터포털 서비스 키. [공공데이터포털](https://www.data.go.kr)에서 발급 |
 | `UNIPASS_KEY_API*` | X | 관세청 UNI-PASS API 인증키 (API 번호별 개별 키, 예: `UNIPASS_KEY_API001`) |

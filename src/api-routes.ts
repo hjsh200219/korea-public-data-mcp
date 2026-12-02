@@ -20,7 +20,9 @@ import { registerTourismRoutes } from "./routes/tourism-routes.js";
 export function createApiRouter(config: ServerConfig): Router {
   const router = Router();
 
-  registerLawRoutes(router, config.lawApiOc);
+  if (config.lawApiOc) {
+    registerLawRoutes(router, config.lawApiOc);
+  }
 
   if (config.dartApiKey) {
     registerDartRoutes(router, config.dartApiKey);

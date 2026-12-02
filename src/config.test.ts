@@ -12,6 +12,7 @@ describe("loadConfig", () => {
   });
 
   afterEach(() => {
+    vi.unstubAllEnvs();
     process.env = { ...originalEnv };
     vi.restoreAllMocks();
   });
@@ -22,6 +23,7 @@ describe("loadConfig", () => {
 
     const cfg = loadConfig();
     expect(cfg.lawApiOc).toBe("law-oc-value");
+    expect(console.warn).not.toHaveBeenCalledWith(expect.stringContaining("LAW_API_OC"));
   });
 
   it("선택키_미설정시_undefined", () => {
@@ -136,13 +138,15 @@ describe("loadConfig", () => {
     expect(cfg.data20ServiceKey).toBeUndefined();
   });
 
-  it("LAW_API_OC_없으면_process_exit_호출", () => {
-    delete process.env.LAW_API_OC;
+  it.each([undefined, "", "  "])("LAW_API_OC가 %j이면 법제처 비활성화를 한 줄 안내하고 계속 실행", (value) => {
+    vi.stubEnv("LAW_API_OC", value);
     const exitSpy = vi.spyOn(process, "exit").mockImplementation(() => undefined as never);
 
-    loadConfig();
+    const cfg = loadConfig();
 
-    expect(exitSpy).toHaveBeenCalledWith(1);
-    exitSpy.mockRestore();
+    expect(exitSpy).not.toHaveBeenCalled();
+    expect(cfg.lawApiOc).toBeUndefined();
+    const notices = vi.mocked(console.warn).mock.calls.filter(([message]) => String(message).includes("LAW_API_OC"));
+    expect(notices).toEqual([["LAW_API_OC 미설정 — 법제처 도구 및 REST API 비활성화"]]);
   });
 });

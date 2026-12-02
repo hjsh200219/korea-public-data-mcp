@@ -32,7 +32,7 @@
 |--------|--------|
 | Health endpoint | `/health` returns `{ status: "ok" }` |
 | Process management | Procfile for Railway (`web: node dist/remote.js`) |
-| Environment validation | Fails fast if `LAW_API_OC` is missing |
+| Environment validation | Logs a warning and disables law.go.kr tools and endpoints if `LAW_API_OC` is missing |
 
 ## Gaps & Recommendations
 

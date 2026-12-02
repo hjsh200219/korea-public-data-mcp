@@ -6,7 +6,7 @@
 export const SERVER_VERSION = "6.0.0";
 
 export interface ServerConfig {
-  lawApiOc: string;
+  lawApiOc?: string;
   dartApiKey?: string;
   data20ServiceKey?: string;
   unipassApiKeys?: Record<string, string>;
@@ -33,7 +33,7 @@ function collectUnipassKeys(): Record<string, string> {
 }
 
 export function loadConfig(): ServerConfig {
-  const lawApiOc = process.env.LAW_API_OC || "";
+  const lawApiOc = process.env.LAW_API_OC?.trim();
   const dartApiKey = process.env.DART_API_KEY || "";
   const data20ServiceKey = process.env.DATA20_SERVICE_KEY || "";
   const exchangeRateApiKey = process.env.EXCHANGE_RATE_API_KEY || "";
@@ -50,10 +50,7 @@ export function loadConfig(): ServerConfig {
   const unipassKeys = collectUnipassKeys();
 
   if (!lawApiOc) {
-    console.error(
-      "LAW_API_OC 환경변수가 설정되지 않았습니다. 법제처 API 인증코드를 설정하세요.",
-    );
-    process.exit(1);
+    console.warn("LAW_API_OC 미설정 — 법제처 도구 및 REST API 비활성화");
   }
 
   if (!dartApiKey) {
@@ -103,7 +100,7 @@ export function loadConfig(): ServerConfig {
   }
 
   return {
-    lawApiOc,
+    lawApiOc: lawApiOc || undefined,
     dartApiKey: dartApiKey || undefined,
     data20ServiceKey: data20ServiceKey || undefined,
     unipassApiKeys: Object.keys(unipassKeys).length > 0 ? unipassKeys : undefined,

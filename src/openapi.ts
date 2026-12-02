@@ -19,6 +19,7 @@ import { getTourismPaths } from "./openapi/tourism-paths.js";
 
 export interface OpenApiSpecOptions {
   baseUrl: string;
+  hasLaw?: boolean;
   hasDart?: boolean;
   hasData20?: boolean;
   hasUnipass?: boolean;
@@ -33,6 +34,7 @@ export interface OpenApiSpecOptions {
 export function generateOpenApiSpec(options: OpenApiSpecOptions) {
   const {
     baseUrl,
+    hasLaw,
     hasDart,
     hasData20,
     hasUnipass,
@@ -53,7 +55,7 @@ export function generateOpenApiSpec(options: OpenApiSpecOptions) {
     },
     servers: [{ url: baseUrl }],
     paths: {
-      ...getLawPaths(),
+      ...(hasLaw ? getLawPaths() : {}),
       ...(hasDart ? getDartPaths() : {}),
       ...(hasData20 ? getData20Paths() : {}),
       ...(hasData20 ? getInsurancePaths() : {}),

@@ -89,7 +89,7 @@ export async function compareInsurers(
 
         // iM라이프·IBK 등: 전부 forward(정방향) — 동일 조건 apples-to-apples 비교.
         // (구버전은 iM라이프만 reverse로 우회해 "입력 보험료"를 연금액 열에 되비추어 비교를 왜곡했음.
-        //  reverse 우회 제거 → 정방향/역방향 혼용으로 인한 순위·추천 왜곡 방지.)
+        //  reverse 우회 제거 → 정방향/역방향 혼용으로 인한 순위 왜곡 방지.)
         const isIbkVariable = product.code === "790921DJ2";
         const result = await adapter.calculateForward({
           insurer: products.insurer,
@@ -172,7 +172,7 @@ function formatSummary(
 
   for (let i = 0; i < comparisons.length; i++) {
     const c = comparisons[i];
-    const rank = i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : `${i + 1}`;
+    const rank = i + 1;
     const insLabel = c.insurer === "kdb" ? "KDB생명" : c.insurer === "imlife" ? "iM라이프" : "IBK연금";
     const pensionCell = c.monthlyPension != null
       ? `**${fmt(c.monthlyPension)}원**`
@@ -185,10 +185,10 @@ function formatSummary(
 
   lines.push(``);
 
-  if (best && comparisons.length > 1) {
-    const worst = comparisons[comparisons.length - 1];
-    const diff = (best.monthlyPension ?? 0) - (worst.monthlyPension ?? 0);
-    lines.push(`> **추천:** ${best.productName} — 월 **${fmt(best.monthlyPension)}원** 수령 (최저 대비 +${fmt(diff)}원/월)`);
+  const monthlyAmounts = comparisons.map((c) => c.monthlyPension).filter((amount) => amount != null);
+  if (best?.monthlyPension != null && monthlyAmounts.length > 1) {
+    const diff = best.monthlyPension - monthlyAmounts[monthlyAmounts.length - 1];
+    lines.push(`> 이 조건에서 월연금이 가장 큰 상품: ${best.productName} — 월 ${fmt(best.monthlyPension)}원 (가장 작은 상품과 월 ${fmt(diff)}원 차이)`);
   } else if (best) {
     lines.push(`> **결과:** ${best.productName} — 월 **${fmt(best.monthlyPension)}원** 수령`);
   }

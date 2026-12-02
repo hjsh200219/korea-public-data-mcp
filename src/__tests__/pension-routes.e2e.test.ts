@@ -10,7 +10,7 @@ import { createApiRouter } from "../api-routes.js";
 function createTestApp() {
   const app = express();
   app.use(express.json());
-  app.use("/api", createApiRouter({ lawApiOc: "test-oc" }));
+  app.use("/api", createApiRouter({}));
   return app;
 }
 

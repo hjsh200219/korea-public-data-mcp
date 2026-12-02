@@ -135,6 +135,12 @@ describe("REST API E2E", () => {
   });
 
   describe("조건부 라우트 등록", () => {
+    it("법제처 키 없이 검색 및 상세 라우트가 404를 반환한다", async () => {
+      const app = createTestApp({});
+      expect((await request(app, "/api/search/laws")).status).toBe(404);
+      expect((await request(app, "/api/detail/case/123")).status).toBe(404);
+    });
+
     it("DART키_없으면_dart라우트_미등록_404", async () => {
       const app = createTestApp({ lawApiOc: "oc" });
       const res = await request(app, "/api/dart/disclosures?corp_name=test&bgn_de=20240101&end_de=20241231");

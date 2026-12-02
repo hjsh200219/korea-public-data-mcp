@@ -30,9 +30,11 @@ export function registerSkillTools(
   server: McpServer,
   config: ServerConfig,
 ): void {
-  registerLegalResearch(server, config.lawApiOc);
-  registerCaseResearch(server, config.lawApiOc);
-  registerLawAmendment(server, config.lawApiOc);
+  if (config.lawApiOc) {
+    registerLegalResearch(server, config.lawApiOc);
+    registerCaseResearch(server, config.lawApiOc);
+    registerLawAmendment(server, config.lawApiOc);
+  }
 
   if (config.unipassApiKeys && Object.keys(config.unipassApiKeys).length > 0) {
     registerImportClearance(server, config.unipassApiKeys, config.mafraApiKey);
