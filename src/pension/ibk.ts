@@ -12,12 +12,18 @@ const BASE_URL = "https://www.ibki.co.kr";
 interface IBKProduct {
   code: string;
   name: string;
+  /** 보증기간 기본값(ANTY_GUA_PRID_COD). 종신보증형은 999. */
+  defaultGuarantee: string;
 }
 
 const PRODUCTS: IBKProduct[] = [
-  { code: "633021DG2", name: "(무) IBK 하이브리드 연금저축보험_2601(GA)" },
-  { code: "790721DJ2", name: "(무) IBK 연금액 평생보증받는 변액연금_2604" },
+  { code: "633021DG2", name: "(무) IBK 하이브리드 연금저축보험_2601(GA)", defaultGuarantee: "20" },
+  { code: "790921DJ2", name: "(무)IBK연금액 평생보증받는 변액연금보험_2611", defaultGuarantee: "999" },
+  { code: "790821DJ2", name: "(무)IBK 평생든든 변액연금보험_2604", defaultGuarantee: "20" },
 ];
+
+/** 변액연금 상품은 상품코드 앞 2자리(RPS_PRDCD)가 79. */
+const isVariableCode = (code: string): boolean => code.startsWith("79");
 
 // ── HTTP helpers ─────────────────────────────────────────────────────────────
 
@@ -78,14 +84,17 @@ function mergeCookies(existing: string, incoming: string[]): string {
  * PDT_TRMINS_PK를 pensionStartAge와 매칭하여 반환.
  * id 속성 기반 파싱 (기존 로직 유지).
  */
-function parsePdtTrimnsPk(html: string, targetAge: number): string | null {
-  const pkMatches = [...html.matchAll(/id="PDT_TRMINS_PK"[^>]*value="(\d+)"/g)];
-  const ageMatches = [...html.matchAll(/id="PDT_TRMINS"[^>]*value="(\d+)"/g)];
-
-  for (let i = 0; i < Math.min(pkMatches.length, ageMatches.length); i++) {
-    if (ageMatches[i][1] === String(targetAge)) {
-      return pkMatches[i][1];
-    }
+function parsePdtTrimnsPk(html: string, productCode: string, targetAge: number): string | null {
+  // 한 응답에 같은 RPS 의 여러 상품(예: 변액 2종) 블록이 이어지므로
+  // 직전 PDT_PRDCD 를 따라가며 요청 상품 블록의 값만 대조한다.
+  const re =
+    /id="(PDT_PRDCD|PDT_TRMINS_PK|PDT_TRMINS)"[^>]*value="([^"]*)"/g;
+  let currentCode = "";
+  let pk = "";
+  for (const m of html.matchAll(re)) {
+    if (m[1] === "PDT_PRDCD") currentCode = m[2];
+    else if (m[1] === "PDT_TRMINS_PK") pk = m[2];
+    else if (currentCode === productCode && m[2] === String(targetAge) && pk) return pk;
   }
   return null;
 }
@@ -235,7 +244,7 @@ function parseAjaxResult(html: string, inputPremium: number, paymentPeriod: numb
  * 비변액: "ds_VarMttSize=0"
  * 변액: "ds_VarMttSize=36&790821DJ2=790821DJ2&790821DJ2=BBC100&..." + "BBC100=100&choiceCod=BBC100&..."
  */
-function parseFundData(msgHtml: string, isVariable: boolean): string {
+function parseFundData(msgHtml: string, productCode: string, isVariable: boolean): string {
   if (!isVariable) return "ds_VarMttSize=0";
 
   // fundSelect innerHTML에서 hidden input 추출
@@ -247,8 +256,13 @@ function parseFundData(msgHtml: string, isVariable: boolean): string {
     .replace(/\\'/g, "'");
 
   // hidden input의 name=value 쌍 추출
-  const inputs = [...fundHtml.matchAll(/name='([^']+)'\s+value='([^']*)'/g)];
-  const parts: string[] = [];
+  // 한 응답에 같은 RPS 의 변액 상품 여러 개의 펀드가 이어지므로 요청 상품 항목만 쓰고
+  // 펀드 수(ds_VarMttSize)도 요청 상품 기준으로 다시 센다.
+  const inputs = [...fundHtml.matchAll(/name='([^']+)'\s+value='([^']*)'/g)].filter(
+    (m) => m[1] === productCode,
+  );
+  const fundCount = inputs.filter((m) => m[2] === productCode).length;
+  const parts: string[] = [`ds_VarMttSize=${fundCount}`];
   const fundCodes = new Set<string>();
 
   for (const m of inputs) {
@@ -373,8 +387,9 @@ export class IBKAdapter implements InsurerAdapter {
     if (!input.birthDate) throw new Error("birthDate 필수 (YYYYMMDD)");
 
     // 입력 정규화
-    if (input.gender === "m") input.gender = "1";
-    if (input.gender === "w" || input.gender === "f") input.gender = "2";
+    const g = input.gender.toLowerCase();
+    if (g === "m") input.gender = "1";
+    if (g === "w" || g === "f") input.gender = "2";
     input.birthDate = input.birthDate.replace(/-/g, "");
     // premium 자동 변환: 만원 단위(< 10000)이면 × 10000
     if (input.premium && input.premium < 10000) {
@@ -385,7 +400,8 @@ export class IBKAdapter implements InsurerAdapter {
     const insuranceAge = calculateInsuranceAge(input.birthDate, today);
     const regNo = input.birthDate.substring(2, 8) + input.gender;
     const rps = product.code.substring(0, 2);
-    const isVariable = product.code === "790721DJ2";
+    const isVariable = isVariableCode(product.code);
+    const guarantee = input.guaranteePeriod ?? product.defaultGuarantee;
 
     // ── Step 0: 세션 생성 (GET) ───────────────────────────────────────────────
     const step0 = await getWithCookies(
@@ -423,7 +439,7 @@ export class IBKAdapter implements InsurerAdapter {
 
     const msgHtml = iconv.decode(step1.body, "euc-kr");
 
-    const pdtTrimnsPk = parsePdtTrimnsPk(msgHtml, input.pensionStartAge);
+    const pdtTrimnsPk = parsePdtTrimnsPk(msgHtml, product.code, input.pensionStartAge);
     if (!pdtTrimnsPk)
       throw new Error(`연금개시나이 ${input.pensionStartAge}세에 해당하는 상품 정보를 찾을 수 없습니다.`);
 
@@ -462,15 +478,15 @@ export class IBKAdapter implements InsurerAdapter {
         sFcrChkYN: "N",
         sPdtChkDate: "20201231",
         qttNwoldKnd: "1",
-        hdnAntyDfrCd: input.guaranteePeriod ?? "20",
-        hdnAntyDfrNM: `${input.guaranteePeriod ?? "20"}year`,
-        sAntyGuaPridCod: input.guaranteePeriod ?? "20",
+        hdnAntyDfrCd: guarantee,
+        hdnAntyDfrNM: `${guarantee}year`,
+        sAntyGuaPridCod: guarantee,
         jname: input.name ?? "홍길동",
         birth: input.birthDate,
         gender: input.gender,
         prod_type: product.code,
         insurance_term: pdtTrimnsPk,
-        anty_dfr_form: input.guaranteePeriod ?? "20",
+        anty_dfr_form: guarantee,
         pay_term: String(input.paymentPeriod),
         pay_period: "1",
         premDcSlc: "0",
@@ -481,7 +497,7 @@ export class IBKAdapter implements InsurerAdapter {
         ihtPentypVal: "",
         rtoCntVal: "",
         page_type: "/process/HP_INDYANTY_PDT_LIST",
-      }).toString() + "&" + parseFundData(msgHtml, isVariable),
+      }).toString() + "&" + parseFundData(msgHtml, product.code, isVariable),
       cookies,
     );
     cookies = mergeCookies(cookies, step2.setCookies);
@@ -518,9 +534,9 @@ export class IBKAdapter implements InsurerAdapter {
       `sFcrChkYN=N`,
       `sPdtChkDate=20201231`,
       `qttNwoldKnd=1`,
-      `hdnAntyDfrCd=${encodeURIComponent(input.guaranteePeriod ?? "20")}`,
-      `hdnAntyDfrNM=${encodeURIComponent(`${input.guaranteePeriod ?? "20"}year`)}`,
-      `sAntyGuaPridCod=${encodeURIComponent(input.guaranteePeriod ?? "20")}`,
+      `hdnAntyDfrCd=${encodeURIComponent(guarantee)}`,
+      `hdnAntyDfrNM=${encodeURIComponent(`${guarantee}year`)}`,
+      `sAntyGuaPridCod=${encodeURIComponent(guarantee)}`,
       `jname=${encodeURIComponent(input.name ?? "홍길동")}`,
       `birth=${encodeURIComponent(input.birthDate)}`,
       `gender=${encodeURIComponent(input.gender)}`,
@@ -528,7 +544,7 @@ export class IBKAdapter implements InsurerAdapter {
       `sInsAge=${encodeURIComponent(String(insuranceAge))}`,
       `prod_type=${encodeURIComponent(product.code)}`,
       `insurance_term=${encodeURIComponent(pdtTrimnsPk)}`,
-      `anty_dfr_form=${encodeURIComponent(input.guaranteePeriod ?? "20")}`,
+      `anty_dfr_form=${encodeURIComponent(guarantee)}`,
       `pay_term=${encodeURIComponent(pdtTrimnsPk)}`,
       `pay_period=1`,
       `txt_insurance_term=${encodeURIComponent(`${input.pensionStartAge}세`)}`,
@@ -557,7 +573,7 @@ export class IBKAdapter implements InsurerAdapter {
     if (pypdRecords) endBodyParts.push(pypdRecords);
 
     // 펀드 편입비율 데이터 (변액연금 필수)
-    endBodyParts.push(parseFundData(msgHtml, isVariable));
+    endBodyParts.push(parseFundData(msgHtml, product.code, isVariable));
 
     const endBody = endBodyParts.join("&");
 
@@ -631,13 +647,13 @@ export class IBKAdapter implements InsurerAdapter {
             premiumMin: 200000,
             premiumMax: 5000000,
             paymentPeriods: [5, 7, 10, 11, 12, 13, 14, 15, 16, 17, 18],
-            pensionStartAgeMin: 55,
+            pensionStartAgeMin: 56,
             pensionStartAgeMax: 85,
           },
         },
         {
-          code: "790721DJ2",
-          name: "(무) IBK 연금액 평생보증받는 변액연금_2604",
+          code: "790921DJ2",
+          name: "(무)IBK연금액 평생보증받는 변액연금보험_2611",
           directions: ["forward", "reverse"],
           constraints: {
             ageMin: 15,
@@ -645,7 +661,21 @@ export class IBKAdapter implements InsurerAdapter {
             premiumMin: 200000,
             premiumMax: 5000000,
             paymentPeriods: [5, 7, 10, 11, 12, 13, 14, 15, 16, 17, 18],
-            pensionStartAgeMin: 54,
+            pensionStartAgeMin: 53,
+            pensionStartAgeMax: 80,
+          },
+        },
+        {
+          code: "790821DJ2",
+          name: "(무)IBK 평생든든 변액연금보험_2604",
+          directions: ["forward", "reverse"],
+          constraints: {
+            ageMin: 15,
+            ageMax: 70,
+            premiumMin: 200000,
+            premiumMax: 5000000,
+            paymentPeriods: [5, 7, 10, 11, 12, 13, 14, 15, 16, 17, 18],
+            pensionStartAgeMin: 46,
             pensionStartAgeMax: 80,
           },
         },
