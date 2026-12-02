@@ -46,6 +46,7 @@ describe("IBKAdapter", () => {
 
     afterEach(() => {
       vi.unstubAllGlobals();
+      vi.useRealTimers();
     });
 
     it("평생보증 변액(790921DJ2)은 보증기간 기본값 999 로 보낸다", async () => {
@@ -71,6 +72,18 @@ describe("IBKAdapter", () => {
       premium: 300000,
       birthDate: "19860101",
     };
+
+    it("KST 7월 1일 자정부터 STD_YMD와 보험나이에 7월 1일을 적용한다", async () => {
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(new Date("2026-06-30T15:00:00Z"));
+      await adapter.calculateForward({
+        ...base, gender: "M", productCode: "790921DJ2", pensionStartAge: 60,
+      });
+
+      const forms = bodies.slice(1).map((body) => new URLSearchParams(body));
+      expect(forms.map((form) => form.get("STD_YMD"))).toEqual(["20260701", "20260701", "20260701"]);
+      expect(forms.slice(1).map((form) => form.get("entryage"))).toEqual(["41", "41"]);
+    });
 
     it("성별 대문자 M 도 남성(1)으로 정규화한다", async () => {
       await adapter

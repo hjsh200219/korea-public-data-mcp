@@ -1,7 +1,9 @@
-import { describe, it, expect, vi } from "vitest";
+import { afterEach, describe, it, expect, vi } from "vitest";
 import { compareInsurers } from "./compare.js";
 import type { CompareInput } from "./compare.js";
 import type { InsurerAdapter, CalculatePensionOutput, InsurerProducts } from "../pension-types.js";
+import { IBKAdapter } from "./ibk.js";
+import { calculateInsuranceAge } from "./insurance-age.js";
 
 function makeOutput(overrides: Partial<CalculatePensionOutput> = {}): CalculatePensionOutput {
   return {
@@ -88,6 +90,34 @@ const baseInput: CompareInput = {
 };
 
 describe("compareInsurers", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it.each([
+    ["2025-12-31T15:00:00Z", "20260101", "19860101"],
+    ["2026-06-30T00:00:00Z", "20260630", "19860630"],
+    ["2026-06-30T15:00:00Z", "20260701", "19860701"],
+    ["2026-12-02T00:00:00Z", "20261202", "19861202"],
+    ["2024-02-28T15:00:00Z", "20240229", "19840228"],
+  ])("KST 기준일 %s → %s에 iM·IBK 보험나이 40세 유지", async (instant, stdYmd, expectedBirthDate) => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(instant));
+    const imlife = makeImlifeAdapter();
+    const ibk = new IBKAdapter();
+    const ibkForward = vi.spyOn(ibk, "calculateForward").mockResolvedValue(makeOutput({ insurer: "ibk" }));
+
+    await compareInsurers(baseInput, { imlife, ibk });
+
+    for (const forward of [vi.mocked(imlife.calculateForward), ibkForward]) {
+      expect(forward).toHaveBeenCalled();
+      for (const [input] of forward.mock.calls) {
+        expect(calculateInsuranceAge(input.birthDate!, stdYmd)).toBe(baseInput.age);
+        expect(input.birthDate).toBe(expectedBirthDate);
+      }
+    }
+  });
+
   it("KDB 단일 어댑터 — 기본 비교 반환", async () => {
     const result = await compareInsurers(baseInput, { kdb: makeKdbAdapter() });
     expect(result.comparisons).toHaveLength(1);

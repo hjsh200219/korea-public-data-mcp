@@ -1,3 +1,4 @@
+import { formatYYYYMMDD, toKSTDate } from "../kst-date.js";
 import type { InsurerAdapter } from "../pension-types.js";
 import { normalizeGender } from "./kdb.js";
 
@@ -42,9 +43,11 @@ export async function compareInsurers(
 
   const promises: Promise<void>[] = [];
 
-  // age → 근사 birthDate 생성 (비교용 — 정확한 보험나이 계산은 아님)
-  const currentYear = new Date().getFullYear();
-  const approxBirthDate = `${currentYear - input.age}0101`;
+  // KST 기준일에서 보험나이만큼 연도를 빼고, 2월 29일은 28일로 맞춘다.
+  const stdYmd = formatYYYYMMDD(toKSTDate());
+  const birthYear = Number(stdYmd.slice(0, 4)) - input.age;
+  const monthDay = stdYmd.slice(4);
+  const birthDate = `${birthYear}${monthDay === "0229" ? "0228" : monthDay}`;
 
   for (const [key, adapter] of Object.entries(adapters)) {
     const products = adapter.getProducts();
@@ -100,7 +103,7 @@ export async function compareInsurers(
           premium: input.premium * 10000,
           productCode: product.code,
           productType: product.code,
-          birthDate: approxBirthDate,
+          birthDate,
           joinAge: input.age,
           name: "비교조회",
           guaranteePeriod: isIbkVariable ? "999" : "20",

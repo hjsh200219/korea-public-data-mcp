@@ -4,6 +4,7 @@ import type {
   InsurerAdapter,
   InsurerProducts,
 } from "../pension-types.js";
+import { formatYYYYMMDD, toKSTDate } from "../kst-date.js";
 import { calculateInsuranceAge } from "./insurance-age.js";
 import iconv from "iconv-lite";
 
@@ -396,7 +397,7 @@ export class IBKAdapter implements InsurerAdapter {
       input.premium = input.premium * 10000;
     }
 
-    const today = new Date().toISOString().slice(0, 10).replace(/-/g, "");
+    const today = formatYYYYMMDD(toKSTDate());
     const insuranceAge = calculateInsuranceAge(input.birthDate, today);
     const regNo = input.birthDate.substring(2, 8) + input.gender;
     const rps = product.code.substring(0, 2);
