@@ -42,3 +42,4 @@
 - [yt-dlp-version-pin-and-nightly-canary](memory/yt-dlp-version-pin-and-nightly-canary.md) — Dockerfile 2026.08.19 고정(임베드 경로 하한) · nightly canary로 정책 변경 감지
 - [product-review-registration-gate](memory/product-review-registration-gate.md) — product_review 는 YouTube 키 없이 쿠팡 키만으로도 등록(로컬 kpd 는 YouTube 키 안 넘김, 10-09)
 - [law-ordinance-article-number-6digit](memory/law-ordinance-article-number-6digit.md) — 자치법규 조문번호 6자리·앞 0 소실 · 국세 출처 판례 상세 없음 · CourtListener v4 ID 는 opinions[0].id
+- [insurer-calculators-block-overseas-ip](memory/insurer-calculators-block-overseas-ip.md) — 연금계산기 iM 해외 IP 차단·IBK 운영 실패, KDB 만 운영 정상
