@@ -66,6 +66,34 @@ describe("KDBAdapter", () => {
     });
   });
 
+  describe("성별 표기 정규화", () => {
+    it.each(["M", "m", "1"])("남성 표기 %s 는 월지급 603,285원", async (g) => {
+      const r = await adapter.calculateForward(makeInput({ gender: g }));
+      expect(r.monthlyPension).toBe(603285);
+    });
+    it.each(["W", "w", "F", "f", "2"])("여성 표기 %s 는 0원이 아니고 남성보다 낮다", async (g) => {
+      const r = await adapter.calculateForward(makeInput({ gender: g }));
+      expect(r.monthlyPension).toBeGreaterThan(0);
+      expect(r.monthlyPension).toBeLessThan(603285);
+    });
+    it("원 단위 보험료·대문자 성별·productCode 입력(40세 30만원 10년 65세)도 연금액이 0이 아니다", async () => {
+      const r = await adapter.calculateForward({
+        insurer: "kdb", direction: "forward", gender: "M", paymentPeriod: 10,
+        premium: 300000, productCode: "variable", insuranceAge: 40, pensionStartAge: 65,
+      });
+      expect(r.pensionBase).toBe(84705000);
+      expect(r.yearlyPension).toBe(4751951);
+      expect(r.monthlyPension).toBe(399587);
+    });
+    it("알 수 없는 성별은 에러", async () => {
+      await expect(adapter.calculateForward(makeInput({ gender: "x" }))).rejects.toThrow("성별");
+    });
+    it("역산도 대문자 성별을 받아들인다", async () => {
+      const r = await adapter.calculateReverse(makeInput({ gender: "M", desiredMonthlyPension: 603285 }));
+      expect(r.monthlyPension).toBe(603285);
+    });
+  });
+
   describe("유효성 검증", () => {
     it("가입나이 범위 초과 시 에러 (변액: 15~60)", async () => {
       await expect(

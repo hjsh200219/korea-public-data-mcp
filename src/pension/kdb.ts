@@ -57,6 +57,14 @@ const GUARANTEE_DATA: SaveDataSet = {
   saveData4: { "0099": "2.0" }, // ⚠️ 월연금 환산율 — 산출방법서(대외 비공개)에만 존재 → 약관 대조 불가·미검증
 };
 
+/** 성별 표기("M"·"m"·"1"·"W"·"F"·"2" 등)를 요율표 키 문자("m"|"w")로 통일. 알 수 없으면 에러 */
+function normalizeGender(gender: string): "m" | "w" {
+  const g = String(gender).trim().toLowerCase();
+  if (g === "m" || g === "1") return "m";
+  if (g === "w" || g === "f" || g === "2") return "w";
+  throw new Error("성별은 m(남)/w(여) 또는 1/2 여야 합니다.");
+}
+
 function getDataSet(productType: string): SaveDataSet {
   return productType === "guarantee" ? GUARANTEE_DATA : VARIABLE_DATA;
 }
@@ -143,9 +151,7 @@ export class KDBAdapter implements InsurerAdapter {
     if (!input.productType && input.productCode) {
       input.productType = input.productCode;
     }
-    // gender 자동 변환: "1"→"m", "2"→"w"
-    if (input.gender === "1") input.gender = "m";
-    if (input.gender === "2") input.gender = "w";
+    input.gender = normalizeGender(input.gender);
     // birthDate → insuranceAge 자동 변환
     if (!input.insuranceAge && input.birthDate) {
       const bd = normalizeBirthDate(input.birthDate);
@@ -189,6 +195,7 @@ export class KDBAdapter implements InsurerAdapter {
   ): Promise<CalculatePensionOutput> {
     if (!input.desiredMonthlyPension) throw new Error("desiredMonthlyPension 필수");
     if (!input.insuranceAge) throw new Error("insuranceAge 필수");
+    const gender = normalizeGender(input.gender);
     const productType = input.productType ?? "variable";
     const data = getDataSet(productType);
     const target = input.desiredMonthlyPension;
@@ -204,7 +211,7 @@ export class KDBAdapter implements InsurerAdapter {
       const premiumWon = mid * 10000;
       const result = compute(
         input.insuranceAge,
-        input.gender,
+        gender,
         premiumWon,
         input.paymentPeriod,
         input.pensionStartAge,
