@@ -8,6 +8,7 @@ export default defineConfig({
       include: ["src/**/*.ts"],
       exclude: [
         "src/**/*.test.ts",
+        "src/__tests__/helpers/**",
         "src/**/*.d.ts",
         "src/index.ts",
         "src/remote.ts",

@@ -6,6 +6,8 @@
   "main": "dist/index.js",
   "scripts": {
     "build": "tsc",
+    "build:mcpb": "npm run build && tsx scripts/build-mcpb.ts",
+    "verify:mcpb": "tsx scripts/verify-mcpb.ts",
     "start": "node --use-system-ca dist/remote.js",
     "start:stdio": "node --use-system-ca dist/index.js",
     "dev": "tsx --node-options='--use-system-ca' src/index.ts",
@@ -46,6 +48,7 @@
     "zod": "^4.3.6"
   },
   "devDependencies": {
+    "@anthropic-ai/mcpb": "2.1.2",
     "@eslint/js": "^10.0.1",
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",

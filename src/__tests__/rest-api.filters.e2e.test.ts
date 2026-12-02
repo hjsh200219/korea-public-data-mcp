@@ -6,6 +6,7 @@
  * (원격 기관이 필터를 실제로 적용하는지는 별도 라이브 통합 테스트 영역.)
  */
 
+import { withTestServer } from "./helpers/test-server.js";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import express from "express";
 import { createApiRouter } from "../api-routes.js";
@@ -95,8 +96,7 @@ function createTestApp(config: ServerConfig = FULL_CONFIG) {
 }
 
 async function getRequest(app: express.Express, path: string) {
-  const { default: supertest } = await import("supertest");
-  return supertest(app).get(path);
+  return withTestServer(app, (request) => request.get(path));
 }
 
 function firstFetchUrl(): string {

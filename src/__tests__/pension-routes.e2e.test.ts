@@ -3,6 +3,7 @@
  * KDB 는 네트워크 없는 클라이언트 측 계산이라 fetch 목 없이 검증한다.
  */
 
+import { withTestServer } from "./helpers/test-server.js";
 import { describe, it, expect } from "vitest";
 import express from "express";
 import { createApiRouter } from "../api-routes.js";
@@ -15,8 +16,7 @@ function createTestApp() {
 }
 
 async function get(path: string) {
-  const { default: supertest } = await import("supertest");
-  return supertest(createTestApp()).get(path);
+  return withTestServer(createTestApp(), (request) => request.get(path));
 }
 
 describe("연금계산기 REST 라우트", () => {

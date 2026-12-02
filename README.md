@@ -572,6 +572,19 @@ curl "https://public-data.up.railway.app/api/detail/law/123456"
 
 ### 로컬에서 쓰기(연금계산기 포함)
 
+#### 확장 파일로 설치(가장 쉬움)
+
+1. Windows 또는 macOS에 [Claude Desktop](https://claude.com/download)을 설치하고 `korea-public-data.mcpb` 파일을 준비하세요.
+2. **Settings(설정) → Desktop app → Extensions 옆 Manage**를 여세요. 이전 버전은 **Settings → Extensions**에서 열 수 있습니다.
+3. `.mcpb` 파일을 설정 창에 끌어 놓고 설치하세요. 파일을 직접 선택하려면 확장 프로그램 관리 화면의 **Advanced settings → Extension Developer → Install Extension…**을 이용하세요.
+4. 새 대화에서 “연금계산기로 40세 남성이 월 30만 원을 10년 납입하고 65세부터 받는 월연금을 보험사 3곳에서 비교해 줘”라고 물어보세요.
+
+Claude Desktop에 Node.js가 내장되어 있으므로 별도 설치나 터미널 사용이 필요 없습니다. 연금계산기는 API 키 없이 동작합니다. [Claude Desktop 공식 확장 설치 안내](https://support.claude.com/en/articles/10949351-getting-started-with-local-mcp-servers-on-claude-desktop)
+
+확장 파일을 빌드하려면 개발 환경에서 `npm ci` 후 `npm run build:mcpb`를 실행하세요. 결과는 `build/korea-public-data.mcpb`에 생성됩니다. `npm run verify:mcpb`로 번들의 연금 비교를 확인할 수 있습니다.
+
+#### 소스에서 설치
+
 macOS 또는 Windows에서 **Node.js 22 이상(최신 패치 버전)**과 **Claude Desktop**을 설치해 주세요. 연금계산기는 API 키 없이 쓸 수 있습니다.
 
 [저장소 ZIP](https://github.com/hjsh200219/korea-public-data-mcp/archive/refs/heads/master.zip)을 내려받아 압축을 푸세요. 첫 줄에 실제 폴더 경로를 넣고 macOS 터미널이나 Windows 명령 프롬프트에서 한 줄씩 실행하세요. Windows에서 폴더가 다른 드라이브에 있으면 첫 줄에서 `cd /d`를 쓰세요.

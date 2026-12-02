@@ -42,6 +42,7 @@ npm run refresh:cookies # YouTube 쿠키 풀 갱신
 - 스킬 등록: `server.tool()` 대신 `registerSkillTool()` (`tools/skills/_shared.ts`) 사용
 - 스킬 도구 `title`/`description`: 이중 언어 형식 — `"English / 한글"` (title), `"English desc. / 한글 설명"` (description)
 - REST routes: `kebab-case`
+- REST 테스트에서 `supertest(app)` 직접 사용 금지. macOS에서 주소 미지정 `[::]` 포트와 다른 프로세스의 `127.0.0.1` 바인딩이 겹칠 수 있으므로 `withTestServer()`로 IPv4 루프백에 띄우고 요청 뒤 닫는다.
 - Error responses: `isError: true` with Korean messages
 - Domain files: `{domain}-api.ts` + `{domain}-types.ts`
 - MCP responses: 8000자 truncate (`truncateWindow()`로 offset 페이지네이션)

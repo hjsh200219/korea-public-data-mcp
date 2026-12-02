@@ -1,0 +1,25 @@
+{
+  "manifest_version": "0.2",
+  "name": "korea-public-data",
+  "display_name": "K-Data 공공데이터·연금계산기",
+  "version": "1.0.0",
+  "description": "연금계산기로 iM라이프·KDB생명·IBK연금보험의 예상 월연금을 비교합니다. API 키 없이 PC에서 실행합니다.",
+  "author": {
+    "name": "Korea Public Data MCP"
+  },
+  "server": {
+    "type": "node",
+    "entry_point": "server/index.js",
+    "mcp_config": {
+      "command": "node",
+      "args": ["${__dirname}/server/index.js"]
+    }
+  },
+  "tools": [
+    {
+      "name": "pension_calculator",
+      "description": "보험사 3곳의 연금보험 상품 조회, 월연금 계산 및 비교"
+    }
+  ],
+  "license": "ISC"
+}

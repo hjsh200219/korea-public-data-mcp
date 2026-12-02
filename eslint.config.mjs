@@ -6,7 +6,7 @@ export default tseslint.config(
   ...tseslint.configs.recommended,
   {
     files: ["src/**/*.ts"],
-    ignores: ["src/**/*.test.ts"],
+    ignores: ["src/**/*.test.ts", "src/__tests__/helpers/**"],
     languageOptions: {
       parserOptions: {
         projectService: true,
@@ -28,6 +28,19 @@ export default tseslint.config(
       "@typescript-eslint/no-explicit-any": "off",
       "@typescript-eslint/no-unused-vars": "off",
       "no-console": "off",
+    },
+  },
+  {
+    files: ["src/**/*.ts"],
+    ignores: ["src/__tests__/helpers/test-server.ts"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "ImportDeclaration[source.value='supertest'], ImportExpression[source.value='supertest'], CallExpression[callee.name='require'][arguments.0.value='supertest']",
+          message: "Supertest는 withTestServer() 헬퍼로 사용하세요 (AGENTS.md).",
+        },
+      ],
     },
   },
   {

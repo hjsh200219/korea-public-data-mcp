@@ -7,6 +7,7 @@
  * 1회성 stateless transport로 응답해야 한다.
  */
 
+import { withTestServer } from "./__tests__/helpers/test-server.js";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import express from "express";
 import { handleStatelessMcpRequest } from "./mcp-stateless-fallback.js";
@@ -40,13 +41,12 @@ function parseRpcResponse(res: { headers: Record<string, string>; text: string; 
 }
 
 async function post(app: express.Express, body: object) {
-  const { default: supertest } = await import("supertest");
-  return supertest(app)
+  return withTestServer(app, (request) => request
     .post("/mcp")
     .set("Accept", "application/json, text/event-stream")
     .set("Content-Type", "application/json")
     .set("mcp-session-id", "stale-session-from-before-restart")
-    .send(body);
+    .send(body));
 }
 
 describe("stale 세션 stateless 폴백", () => {

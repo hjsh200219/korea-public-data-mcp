@@ -3,6 +3,7 @@
  * Express 앱 → Zod 검증 → API 클라이언트 → JSON 응답 전체 흐름 검증
  */
 
+import { withTestServer } from "./helpers/test-server.js";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import express from "express";
 import { createApiRouter } from "../api-routes.js";
@@ -40,8 +41,7 @@ function mockFetchJson(body: object): void {
 }
 
 async function request(app: express.Express, path: string) {
-  const { default: supertest } = await import("supertest");
-  return supertest(app).get(path);
+  return withTestServer(app, (request) => request.get(path));
 }
 
 describe("REST API E2E", () => {

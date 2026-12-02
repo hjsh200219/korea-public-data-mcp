@@ -11,6 +11,7 @@ import { createServer } from "../server.js";
 import { handleStatelessMcpRequest } from "../mcp-stateless-fallback.js";
 import { SERVER_VERSION } from "../config.js";
 import type { ServerConfig } from "../config.js";
+import { withTestServer } from "./helpers/test-server.js";
 
 const CONFIG: ServerConfig = { lawApiOc: "test-oc" };
 
@@ -18,17 +19,16 @@ async function request(app: express.Express, method: "get" | "post" | "delete", 
   headers?: Record<string, string>;
   body?: object;
 }) {
-  const { default: supertest } = await import("supertest");
-  let req = supertest(app)[method](path);
-  if (options?.headers) {
-    for (const [k, v] of Object.entries(options.headers)) {
-      req = req.set(k, v);
+  return withTestServer(app, (request) => {
+    let req = request[method](path);
+    if (options?.headers) {
+      req = req.set(options.headers);
     }
-  }
-  if (options?.body) {
-    req = req.send(options.body);
-  }
-  return req;
+    if (options?.body) {
+      req = req.send(options.body);
+    }
+    return req;
+  });
 }
 
 function createTestApp() {

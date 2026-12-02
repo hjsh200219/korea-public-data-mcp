@@ -2,6 +2,7 @@
  * E2E: 해외 판례 REST 라우트 (/api/courtlistener/*, /api/openlegaldata/*)
  */
 
+import { withTestServer } from "./helpers/test-server.js";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import express from "express";
 import { createApiRouter } from "../api-routes.js";
@@ -35,8 +36,7 @@ function mockFetchJson(body: unknown, status = 200): ReturnType<typeof vi.fn> {
 }
 
 async function request(app: express.Express, path: string) {
-  const { default: supertest } = await import("supertest");
-  return supertest(app).get(path);
+  return withTestServer(app, (request) => request.get(path));
 }
 
 beforeEach(() => {
